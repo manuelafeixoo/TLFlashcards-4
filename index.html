@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Translation Lists 4 - Premium Edition</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<style>
+:root {
+    --primary: #a5d6a7; 
+    --primary-dark: #2e7d32;
+    --bg-gradient: linear-gradient(135deg, #e8f5e9 0%, #a5d6a7 100%); 
+    --color-en: #3f51b5;
+    --color-es: #d32f2f;
+    --color-success: #4caf50;
+    --color-error: #f44336;
+}
+
+body {
+    margin: 0; font-family: "Segoe UI", Tahoma, sans-serif;
+    background: var(--bg-gradient); min-height: 100vh;
+    padding: 20px; display: flex; flex-direction: column; align-items: center;
+}
+
+.app {
+    width: 100%; max-width: 850px;
+    background: rgba(255, 255, 255, 0.98); border-radius: 30px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.1); overflow: hidden;
+    display: flex; flex-direction: column;
+}
+
+header { 
+    background: var(--primary); color: var(--primary-dark); padding: 20px; 
+    text-align: center; display: flex; justify-content: center; align-items: center; gap: 15px;
+    font-size: 1.8rem; font-weight: bold;
+}
+header img { width: 35px; border-radius: 50%; border: 2px solid white; }
+
+.exam-bar { background: #333; color: white; padding: 10px 20px; display: none; justify-content: space-between; align-items: center; font-size: 1rem; }
+
+.progress-container { width: 100%; height: 8px; background: #e0e0e0; }
+.progress-bar { width: 0%; height: 100%; background: #81c784; transition: width 0.3s; }
+
+.mode-selector { display: flex; padding: 12px; gap: 10px; background: #fff; border-bottom: 1px solid #eee; }
+.mode-btn { flex: 1; padding: 12px; border: 1px solid #eee; border-radius: 15px; background: #fafafa; color: #777; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; font-size: 0.9rem; }
+.mode-btn img { width: 22px; border-radius: 50%; }
+
+.mode-btn.active.en-es { background: var(--color-en); color: white; border-color: var(--color-en); }
+.mode-btn.active.es-en { background: var(--color-es); color: white; border-color: var(--color-es); }
+.mode-btn.exam.active { background: var(--color-success); color: white; border-color: var(--color-success); }
+
+.controls-top { padding: 15px; text-align: center; }
+select { 
+    padding: 12px; border-radius: 15px; border: 3px solid var(--primary); 
+    font-weight: 800; width: 95%; cursor: pointer; background: white; 
+    font-size: 1.1rem; color: var(--primary-dark); font-family: "Comic Sans MS", cursive, sans-serif;
+}
+
+.mix-panel { display: none; background: #f9f9f9; padding: 15px; margin: 10px; border-radius: 15px; border: 1px solid #ddd; }
+.mix-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+
+.scene { width: 100%; height: 360px; perspective: 1000px; display: flex; justify-content: center; align-items: center; }
+.card { width: 90%; height: 300px; position: relative; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; cursor: pointer; }
+.card.is-flipped { transform: rotateY(180deg); }
+
+.card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; box-sizing: border-box; border: 6px solid #fff; box-shadow: 0 10px 25px rgba(0,0,0,0.07); text-align: center; }
+
+.lang-en { background: var(--color-en); color: white; }
+.lang-es { background: var(--color-es); color: white; }
+.card-face.back { transform: rotateY(180deg); }
+
+.flag-label { width: 55px; height: 55px; margin-bottom: 10px; border-radius: 50%; border: 3px solid white; }
+.main-text { font-size: 1.7rem; font-weight: 700; line-height: 1.3; margin-bottom: 15px; }
+
+.sound-btn { background: rgba(255,255,255,0.2); border: 2px solid #fff; color: #fff; border-radius: 50%; width: 50px; height: 50px; cursor: pointer; font-size: 1.3rem; transition: 0.2s; }
+.sound-btn:hover { background: rgba(255,255,255,0.4); }
+
+.card.exam-active .back .sound-btn { position: absolute; top: 15px; right: 15px; width: 42px; height: 42px; font-size: 1.1rem; }
+
+.exam-actions { display: none; gap: 40px; margin-top: 20px; }
+.action-btn { border: none; border-radius: 15px; width: 85px; height: 65px; color: white; font-size: 2.2rem; cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,0.2); transition: 0.1s; }
+.action-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,0.2); }
+.btn-yes { background: var(--color-success); }
+.btn-no { background: var(--color-error); }
+
+.nav-controls { display: flex; justify-content: space-between; align-items: center; padding: 25px 45px; background: #fafafa; border-top: 1px solid #eee; }
+
+.nav-btn { 
+    background: var(--primary); color: var(--primary-dark); border: none; 
+    width: 70px; height: 70px; border-radius: 20px; font-size: 2rem; 
+    cursor: pointer; display: flex; align-items: center; justify-content: center; 
+    box-shadow: 0 6px 0 #81c784; transition: 0.2s; 
+}
+.nav-btn:hover { background: #b9e1bc; }
+.nav-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #81c784; }
+.nav-btn:disabled { background: #e0e0e0; box-shadow: 0 6px 0 #bdbdbd; color: #9e9e9e; cursor: not-allowed; transform: none; }
+
+.counter { font-weight: 900; color: #444; font-size: 1.3rem; }
+</style>
+</head>
+<body>
+
+<div class="app">
+    <div class="exam-bar" id="examBar">
+        <span>⏱️ <span id="timer">00:00</span></span>
+        <span>🔥 <span id="streak">0</span></span>
+        <span>✅ <span id="scoreCorrect">0</span> | ❌ <span id="scoreWrong">0</span></span>
+    </div>
+    <div class="progress-container"><div id="progressBar" class="progress-bar"></div></div>
+
+    <header>
+        <img src="english.png"> 
+        <span>Translation Lists 4</span> 
+        <img src="spanish.png">
+    </header>
+
+    <div class="mode-selector">
+        <button id="btnEnEs" class="mode-btn active en-es" onclick="setMode('EN-ES')"><img src="english.png"> EN ➔ ES</button>
+        <button id="btnEsEn" class="mode-btn" onclick="setMode('ES-EN')"><img src="spanish.png"> ES ➔ EN</button>
+        <button id="btnExam" class="mode-btn exam" onclick="toggleExamMode()">🎓 EXAM MODE</button>
+    </div>
+
+    <div class="controls-top">
+        <select id="categorySelect" onchange="handleCategoryChange()">
+            <option value="ALL">🌟 All Units (0-6)</option>
+            <option value="MIXED">🧩 Mixed Selection</option>
+            <option value="Unit 0">Unit 0: Birthday & Life 🎂</option>
+            <option value="Unit 1">Unit 1: Sports & Skills ⚽</option>
+            <option value="Unit 2">Unit 2: TV & Media 📺</option>
+            <option value="Unit 3">Unit 3: Jobs & Workplaces 👨‍⚕️</option>
+            <option value="Unit 4">Unit 4: Shops & Prices 🛒</option>
+            <option value="Unit 5">Unit 5: Appearance & Feelings 😊</option>
+            <option value="Unit 6">Unit 6: Places & Activities 🎡</option>
+        </select>
+    </div>
+
+    <div id="mixPanel" class="mix-panel">
+        <strong>Select Units to Mix:</strong><hr>
+        <div class="mix-grid" id="mixCheckboxes"></div>
+        <button style="width:100%; margin-top:15px; background:var(--primary-dark); color:white; border:none; padding:12px; border-radius:10px; font-weight:bold; cursor:pointer;" onclick="applyMixSelection()">Apply Selection</button>
+    </div>
+
+    <div class="scene">
+        <div class="card" id="flashcard" onclick="flipCard()">
+            <div class="card-face front" id="faceFront">
+                <img id="flagFront" class="flag-label" src="english.png">
+                <div class="main-text" id="textFront">...</div>
+                <button class="sound-btn" onclick="event.stopPropagation(); playFaceAudio('front')">🔊</button>
+            </div>
+            <div class="card-face back" id="faceBack">
+                <img id="flagBack" class="flag-label" src="spanish.png">
+                <div class="main-text" id="textBack">...</div>
+                <button class="sound-btn" id="soundBtnBack" onclick="event.stopPropagation(); playFaceAudio('back')">🔊</button>
+                <div id="examActions" class="exam-actions">
+                    <button class="action-btn btn-no" onclick="event.stopPropagation(); markResult(false)">❌</button>
+                    <button class="action-btn btn-yes" onclick="event.stopPropagation(); markResult(true)">✅</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav-controls">
+        <button class="nav-btn" id="prevBtn" onclick="prevCard()">🔙</button>
+        <div class="counter" id="counterDisplay">0 / 0</div>
+        <button class="nav-btn" id="nextBtn" onclick="nextCard()">🔜</button>
+    </div>
+</div>
+
+<script>
+// Vocabulary
+const vocab = [
+    // Unit 0
+    {en:"When's your birthday?", es:"¿Cuándo es tu cumpleaños?", cat:"Unit 0"},
+    {en:"My birthday is in August.", es:"Mi cumpleaños es en agosto.", cat:"Unit 0"},
+    {en:"What's your favourite season?", es:"¿Cuál es tu estación favorita?", cat:"Unit 0"},
+    {en:"My favourite season (of the year) is winter.", es:"Mi estación favorita (del año) es el invierno.", cat:"Unit 0"},
+    {en:"Where do you live?", es:"¿Dónde vives?", cat:"Unit 0"},
+    {en:"I live in Vigo.", es:"Vivo en Vigo.", cat:"Unit 0"},
+    {en:"Have you got any brother or sister?", es:"¿Tienes algún hermano o hermana?", cat:"Unit 0"},
+    {en:"I've got two sisters and a brother.", es:"Tengo dos hermanas y un hermano.", cat:"Unit 0"},
+    {en:"I'm an only child.", es:"Soy hijo único / hija única.", cat:"Unit 0"},
+    {en:"Have you got any pet?", es:"¿Tienes alguna mascota?", cat:"Unit 0"},
+    {en:"I've got a pet cat and a pet turtle.", es:"Tengo un gato y una tortuga como mascotas.", cat:"Unit 0"},
+    {en:"I don't like animals.", es:"No me gustan los animales.", cat:"Unit 0"},
+    {en:"How do you go to school?", es:"¿Cómo vas al colegio?", cat:"Unit 0"},
+    {en:"I go to school by bus", es:"Voy al colegio en autobús.", cat:"Unit 0"},
+    {en:"I walk to school.", es:"Voy al colegio caminando.", cat:"Unit 0"},
+    {en:"Do you have lunch at school?", es:"¿Comes en el colegio?", cat:"Unit 0"},
+    {en:"I have lunch in the school canteen.", es:"Como en el comedor del colegio.", cat:"Unit 0"},
+    {en:"I don't have lunch at school, I have lunch at home.", es:"No como en el colegio, como en casa.", cat:"Unit 0"},
+    {en:"I like reading comics and playing basketball.", es:"Me gusta leer cómics y jugar al baloncesto.", cat:"Unit 0"},
+    {en:"I don't like going to the shopping centre.", es:"No me gusta ir al centro comercial.", cat:"Unit 0"},
+    // Unit 1
+    {en:"I love sport!", es:"¡Me encanta el deporte!", cat:"Unit 1"},
+    {en:"The sport is good for you.", es:"El deporte es bueno para ti.", cat:"Unit 1"},
+    {en:"What’s your favourite sport?", es:"¿Cuál es tu deporte favorito?", cat:"Unit 1"},
+    {en:"My favourite sport is football.", es:"Mi deporte favorito es el fútbol.", cat:"Unit 1"},
+    {en:"Do you play basketball? No", es:"¿Juegas al baloncesto? No.", cat:"Unit 1"},
+    {en:"I go swimming on Tuesday.", es:"Voy a nadar los martes.", cat:"Unit 1"},
+    {en:"In August, I go swimming in the sea.", es:"En agosto, voy a nadar al mar.", cat:"Unit 1"},
+    {en:"He can swim very well.", es:"Él sabe nadar muy bien.", cat:"Unit 1"},
+    {en:"I go running with my brother.", es:"Voy a correr con mi hermano.", cat:"Unit 1"},
+    {en:"Do you do gymnastics? No, I don’t", es:"¿Haces gimnasia? No.", cat:"Unit 1"},
+    {en:"Do you go skateboarding? Yes, I do", es:"¿Haces skate? Sí.", cat:"Unit 1"},
+    {en:"I go skateboarding with my friends.", es:"Voy a hacer skate con mis amigos.", cat:"Unit 1"},
+    {en:"I play tennis too. I go to a tennis club.", es:"También juego al tenis. Voy a un club de tenis.", cat:"Unit 1"},
+    {en:"After school, I do yoga with my mum.", es:"Después del colegio, hago yoga con mi madre.", cat:"Unit 1"},
+    {en:"I play table tennis on Monday.", es:"Juego al tenis de mesa los lunes.", cat:"Unit 1"},
+    {en:"Are you good at swimming? Yes, I am", es:"¿Eres bueno nadando? Sí.", cat:"Unit 1"},
+    {en:"Are you good at football? No, I’m not", es:"¿Eres bueno al fútbol? No.", cat:"Unit 1"},
+    {en:"I am good at basketball. I am in the school team.", es:"Soy bueno al baloncesto. Estoy en el equipo del colegio.", cat:"Unit 1"},
+    {en:"I am not good at table tennis.", es:"No soy bueno al tenis de mesa.", cat:"Unit 1"},
+    {en:"She is good at baseball.", es:"Ella es buena al béisbol.", cat:"Unit 1"},
+    {en:"He is not good at karate.", es:"Él no es bueno al kárate.", cat:"Unit 1"},
+    {en:"She is bad at surfing.", es:"A ella se le da mal el surf.", cat:"Unit 1"},
+    {en:"Is he good at baseball? Yes, he is", es:"¿Es él bueno al béisbol? Sí.", cat:"Unit 1"},
+    // Unit 2
+    {en:"I like watching TV", es:"Me gusta ver la televisión.", cat:"Unit 2"},
+    {en:"I don’t like watching TV", es:"No me gusta ver la televisión.", cat:"Unit 2"},
+    {en:"I like watching TV in the afternoon", es:"Me gusta ver la televisión por la tarde.", cat:"Unit 2"},
+    {en:"What’s your favourite programme?", es:"¿Cuál es tu programa favorito?", cat:"Unit 2"},
+    {en:"My favourite programme is Pasalabra", es:"Mi programa favorito es Pasalabra.", cat:"Unit 2"},
+    {en:"Do you like films? Yes, I do", es:"¿Te gustan las películas? Sí.", cat:"Unit 2"},
+    {en:"I like films about superheroes", es:"Me gustan las películas de superhéroes.", cat:"Unit 2"},
+    {en:"I like documentaires about animals", es:"Me gustan los documentales sobre animales.", cat:"Unit 2"},
+    {en:"There’s a scary film at seven o´clock", es:"Hay una película de miedo a las siete en punto.", cat:"Unit 2"},
+    {en:"I like quiz shows and cartoons", es:"Me gustan los concursos y los dibujos animados.", cat:"Unit 2"},
+    {en:"She doesn’t like the news or music programmes", es:"A ella no le gustan las noticias ni los programas de música.", cat:"Unit 2"},
+    {en:"My mum doesn’t like cookery programmes", es:"A mi madre no le gustan los programas de cocina.", cat:"Unit 2"},
+    {en:"I don’t like cartoons or sport programmes", es:"No me gustan los dibujos animados ni los programas de deportes.", cat:"Unit 2"},
+    {en:"My dad likes music programmes", es:"A mi padre le gustan los programas de música.", cat:"Unit 2"},
+    {en:"Does he like talent shows? No, he doesn’t", es:"¿Le gustan los programas de talentos? No.", cat:"Unit 2"},
+    {en:"My granny likes the news too", es:"A mi abuela también le gustan las noticias.", cat:"Unit 2"},
+    {en:"I am watching a film about aliens", es:"Estoy viendo una película sobre alienígenas.", cat:"Unit 2"},
+    {en:"She is watching a documentary about London", es:"Ella está viendo un documental sobre Londres.", cat:"Unit 2"},
+    {en:"What time is it on?", es:"¿A qué hora lo echan?", cat:"Unit 2"},
+    {en:"What time is the news on?", es:"¿A qué hora son las noticias?", cat:"Unit 2"},
+    {en:"It’s on at half past three", es:"Es a las tres y media.", cat:"Unit 2"},
+    {en:"It’s on at quarter past five", es:"Es a las cinco y cuarto.", cat:"Unit 2"},
+    // Unit 3
+    {en:"My dad is a doctor", es:"Mi padre es médico.", cat:"Unit 3"},
+    {en:"He works in a hospital", es:"Él trabaja en un hospital.", cat:"Unit 3"},
+    {en:"My sister is a teacher", es:"Mi hermana es profesora.", cat:"Unit 3"},
+    {en:"She works in a school", es:"Ella trabaja en un colegio.", cat:"Unit 3"},
+    {en:"A singer doesn’t wear a uniform", es:"Un cantante no lleva uniforme.", cat:"Unit 3"},
+    {en:"A pilot flies a plane", es:"Un piloto vuela un avión.", cat:"Unit 3"},
+    {en:"A farmer works with animals", es:"Un granjero trabaja con animales.", cat:"Unit 3"},
+    {en:"A firefighter wears red clothes", es:"Un bombero lleva ropa roja.", cat:"Unit 3"},
+    {en:"A nurse helps doctors", es:"Un enfermero/a ayuda a los médicos.", cat:"Unit 3"},
+    {en:"A builder wears a helmet", es:"Un constructor lleva casco.", cat:"Unit 3"},
+    {en:"A gardener works outdoors", es:"Un jardinero trabaja al aire libre.", cat:"Unit 3"},
+    {en:"An architect designs houses", es:"Un arquitecto diseña casas.", cat:"Unit 3"},
+    {en:"A footballer works during the day", es:"Un futbolista trabaja durante el día.", cat:"Unit 3"},
+    {en:"He works at night", es:"Él trabaja por la noche.", cat:"Unit 3"},
+    {en:"What’s your mum’s job?", es:"¿Cuál es el trabajo de tu madre?", cat:"Unit 3"},
+    {en:"My mum is a scientist", es:"Mi madre es científica.", cat:"Unit 3"},
+    {en:"Does she work at night? Yes, she does", es:"¿Trabaja ella por la noche? Sí.", cat:"Unit 3"},
+    {en:"Does he wear a uniform? No, he doesn’t", es:"¿Lleva él uniforme? No.", cat:"Unit 3"},
+    {en:"His uniform is green and orange", es:"Su uniforme es verde y naranja.", cat:"Unit 3"},
+    {en:"Her jacket is blue with yellow stars", es:"Su chaqueta es azul con estrellas amarillas.", cat:"Unit 3"},
+    {en:"His boots are brown", es:"Sus botas son marrones.", cat:"Unit 3"},
+    {en:"I want to be a bus driver", es:"Quiero ser conductor de autobús.", cat:"Unit 3"},
+    // Unit 4
+    {en:"Dad is going shopping.", es:"Papá va de compras.", cat:"Unit 4"},
+    {en:"I can buy a magazine in a newsagent’s.", es:"Puedo comprar una revista en un quiosco.", cat:"Unit 4"},
+    {en:"You can buy a dictionary in a bookshop.", es:"Puedes comprar un diccionario en una librería.", cat:"Unit 4"},
+    {en:"They can buy a jumper in a clothes shop.", es:"Ellos pueden comprar un jersey en una tienda de ropa.", cat:"Unit 4"},
+    {en:"There’s a baker’s in my town.", es:"Hay una panadería en mi pueblo.", cat:"Unit 4"},
+    {en:"There isn’t a department store in my village.", es:"No hay unos grandes almacenes en mi aldea.", cat:"Unit 4"},
+    {en:"There’s a supermarket and a greengrocer’s in your street.", es:"Hay un supermercado y una frutería en tu calle.", cat:"Unit 4"},
+    {en:"How much is a school bag?", es:"¿Cuánto cuesta una mochila?", cat:"Unit 4"},
+    {en:"A comic is two euros, thirty cents.", es:"Un cómic cuesta dos euros con treinta céntimos.", cat:"Unit 4"},
+    {en:"How much is it?", es:"¿Cuánto cuesta?", cat:"Unit 4"},
+    {en:"It’s one euro, twenty cents.", es:"Cuesta un euro con veinte céntimos.", cat:"Unit 4"},
+    {en:"How much are the carrots?", es:"¿Cuánto cuestan las zanahorias?", cat:"Unit 4"},
+    {en:"They are seventy-five cents a kilo.", es:"Cuestan setenta y cinco céntimos el kilo.", cat:"Unit 4"},
+    {en:"Can I have a cheese sandwich, please?", es:"¿Me da un sándwich de queso, por favor?", cat:"Unit 4"},
+    {en:"Here you are!", es:"¡Aquí tienes!", cat:"Unit 4"},
+    {en:"There are cameras and TVs on the second floor.", es:"Hay cámaras y televisores en la segunda planta.", cat:"Unit 4"},
+    {en:"There are shoes and toys on the third floor.", es:"Hay zapatos y juguetes en la tercera planta.", cat:"Unit 4"},
+    {en:"There are lots of cafés in my street", es:"Hay muchas cafeterías en mi calle.", cat:"Unit 4"},
+    {en:"How much are the tomatoes?", es:"¿Cuánto cuestan los tomates?", cat:"Unit 4"},
+    {en:"They are one euro, fifty cents a kilo", es:"Cuestan un euro con cincuenta céntimos el kilo.", cat:"Unit 4"},
+    {en:"How much is a ruler?", es:"¿Cuánto cuesta una regla?", cat:"Unit 4"},
+    {en:"It is sixty cents.", es:"Cuesta sesenta céntimos.", cat:"Unit 4"},
+    // Unit 5
+    {en:"Come and see our play!", es:"¡Ven a ver nuestra obra de teatro!", cat:"Unit 5"},
+    {en:"He’s got a beard and glasses.", es:"Él tiene barba y gafas.", cat:"Unit 5"},
+    {en:"She’s got curly hair.", es:"Ella tiene el pelo rizado.", cat:"Unit 5"},
+    {en:"Her eyes are blue.", es:"Sus ojos son azules.", cat:"Unit 5"},
+    {en:"His hair is brown.", es:"Su pelo es marrón.", cat:"Unit 5"},
+    {en:"He’s got big black eyes.", es:"Él tiene los ojos negros y grandes.", cat:"Unit 5"},
+    {en:"Her hair is long and fair.", es:"Su pelo es largo y rubio.", cat:"Unit 5"},
+    {en:"Is it a man or a woman? It’s a woman.", es:"¿Es un hombre o una mujer? Es una mujer.", cat:"Unit 5"},
+    {en:"Is he tall? Yes, he is.", es:"¿Es él alto? Sí.", cat:"Unit 5"},
+    {en:"Is she short? No, she isn’t.", es:"¿Es ella baja? No.", cat:"Unit 5"},
+    {en:"Has she got freckles? Yes, she has", es:"¿Tiene ella pecas? Sí.", cat:"Unit 5"},
+    {en:"Has she got a beard? No, she hasn’t", es:"¿Tiene ella barba? No.", cat:"Unit 5"},
+    {en:"She hasn’t got curly hair.", es:"Ella no tiene el pelo rizado.", cat:"Unit 5"},
+    {en:"He hasn’t got a moustache.", es:"Él no tiene bigote.", cat:"Unit 5"},
+    {en:"She’s got glasses and curly, dark hair.", es:"Ella tiene gafas y el pelo rizado y oscuro.", cat:"Unit 5"},
+    {en:"He’s got curly, fair hair and a beard.", es:"Él tiene el pelo rizado y rubio y barba.", cat:"Unit 5"},
+    {en:"She hasn’t got straight, dark hair.", es:"Ella no tiene el pelo liso y oscuro.", cat:"Unit 5"},
+    {en:"He hasn’t got wavy hair.", es:"Él no tiene el pelo ondulado.", cat:"Unit 5"},
+    {en:"She’s wearing a blue hat and a red dress.", es:"Ella lleva un sombrero azul y un vestido rojo.", cat:"Unit 5"},
+    {en:"He’s wearing a brown coat and yellow trousers.", es:"Él lleva un abrigo marrón y pantalones amarillos.", cat:"Unit 5"},
+    {en:"I’m excited, but my brother is calm.", es:"Estoy emocionado/a, pero mi hermano está tranquilo.", cat:"Unit 5"},
+    {en:"She’s sad, but he’s glad/happy.", es:"Ella está triste, pero él está contento/feliz.", cat:"Unit 5"},
+    {en:"My mum is calm, but my sister is nervous.", es:"Mi madre está tranquila, pero mi hermana está nerviosa.", cat:"Unit 5"},
+    {en:"My dad is angry and I am hungry.", es:"Mi padre está enfadado y yo tengo hambre.", cat:"Unit 5"},
+    // Unit 6
+    {en:"I like going to the cinema and the theatre.", es:"Me gusta ir al cine y al teatro.", cat:"Unit 6"},
+    {en:"I love going to the funfair and the water park.", es:"Me encanta ir a la feria y al parque acuático.", cat:"Unit 6"},
+    {en:"I don’t like the museums. They are boring!", es:"No me gustan los museos. ¡Son aburridos!", cat:"Unit 6"},
+    {en:"I can see paintings at the art gallery.", es:"Puedo ver cuadros en la galería de arte.", cat:"Unit 6"},
+    {en:"You can see turtles and fish at the aquarium.", es:"Puedes ver tortugas y peces en el acuario.", cat:"Unit 6"},
+    {en:"My team is winning at the stadium.", es:"Mi equipo está ganando en el estadio.", cat:"Unit 6"},
+    {en:"The prince and the princess live in a castle.", es:"El príncipe y la princesa viven en un castillo.", cat:"Unit 6"},
+    {en:"The school trip to the city farm is on Friday.", es:"La excursión del colegio a la granja escuela es el viernes.", cat:"Unit 6"},
+    {en:"What are you doing?", es:"¿Qué estás haciendo?", cat:"Unit 6"},
+    {en:"I’m watering the plants.", es:"Estoy regando las plantas.", cat:"Unit 6"},
+    {en:"What’s your mum doing?", es:"¿Qué está haciendo tu madre?", cat:"Unit 6"},
+    {en:"She’s feeding the chickens.", es:"Ella está dando de comer a las gallinas.", cat:"Unit 6"},
+    {en:"What’s your brother doing?", es:"¿Qué está haciendo tu hermano?", cat:"Unit 6"},
+    {en:"He’s climbing a tree.", es:"Él está trepando a un árbol.", cat:"Unit 6"},
+    {en:"What are they doing?", es:"¿Qué están haciendo ellos?", cat:"Unit 6"},
+    {en:"They are watching a football match.", es:"Ellos están viendo un partido de fútbol.", cat:"Unit 6"},
+    {en:"What’s your uncle doing?", es:"¿Qué está haciendo tu tío?", cat:"Unit 6"},
+    {en:"He’s picking apples.", es:"Él está recogiendo manzanas.", cat:"Unit 6"},
+    {en:"What’s your aunt doing?", es:"¿Qué está haciendo tu tía?", cat:"Unit 6"},
+    {en:"She’s taking photos of the cats.", es:"Ella está sacando fotos a los gatos.", cat:"Unit 6"},
+    {en:"The teacher is behind statue.", es:"El profesor está detrás de la estatua.", cat:"Unit 6"},
+    {en:"Robert is between the plant and the sofa.", es:"Robert está entre la planta y el sofá.", cat:"Unit 6"},
+    {en:"Laura is next to the painting.", es:"Laura está al lado del cuadro.", cat:"Unit 6"},
+    {en:"Tom is in front of the table.", es:"Tom está delante de la mesa.", cat:"Unit 6"}
+];
+
+let currentList = [], currentIndex = 0, isFlipped = false;
+let gameMode = 'EN-ES', isExamMode = false;
+let seconds = 0, timerInterval = null, correct = 0, wrong = 0, currentStreak = 0;
+
+const ui = {
+    card: document.getElementById("flashcard"),
+    faceFront: document.getElementById("faceFront"),
+    faceBack: document.getElementById("faceBack"),
+    textFront: document.getElementById("textFront"),
+    textBack: document.getElementById("textBack"),
+    flagFront: document.getElementById("flagFront"),
+    flagBack: document.getElementById("flagBack"),
+    counter: document.getElementById("counterDisplay"),
+    prevBtn: document.getElementById("prevBtn"),
+    nextBtn: document.getElementById("nextBtn"),
+    catSelect: document.getElementById("categorySelect"),
+    examBar: document.getElementById("examBar"),
+    timer: document.getElementById("timer"),
+    streak: document.getElementById("streak"),
+    scoreCorrect: document.getElementById("scoreCorrect"),
+    scoreWrong: document.getElementById("scoreWrong"),
+    examActions: document.getElementById("examActions"),
+    progressBar: document.getElementById("progressBar"),
+    mixPanel: document.getElementById("mixPanel"),
+    mixCheckboxes: document.getElementById("mixCheckboxes")
+};
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playCustomSound(type) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    if (type === 'success') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+    } else {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(100, audioCtx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+    }
+}
+
+function initMixCheckboxes() {
+    const units = [
+        {val: "Unit 0", name: "Unit 0: Birthday & Life"},
+        {val: "Unit 1", name: "Unit 1: Sports & Skills"},
+        {val: "Unit 2", name: "Unit 2: TV & Media"},
+        {val: "Unit 3", name: "Unit 3: Jobs & Workplaces"},
+        {val: "Unit 4", name: "Unit 4: Shops & Prices"},
+        {val: "Unit 5", name: "Unit 5: Appearance"},
+        {val: "Unit 6", name: "Unit 6: Places & Activities"}
+    ];
+    ui.mixCheckboxes.innerHTML = units.map(u => `
+        <div style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="chk_${u.val.replace(' ','')}" value="${u.val}" style="width:18px; height:18px;"> 
+            <label for="chk_${u.val.replace(' ','')}" style="font-weight:bold; font-size:0.85rem;">${u.name}</label>
+        </div>
+    `).join('');
+}
+
+function setMode(mode) {
+    gameMode = mode;
+    document.getElementById("btnEnEs").className = 'mode-btn en-es' + (mode === 'EN-ES' ? ' active' : '');
+    document.getElementById("btnEsEn").className = 'mode-btn es-en' + (mode === 'ES-EN' ? ' active' : '');
+    resetCardFace(); updateUI();
+}
+
+function toggleExamMode() {
+    isExamMode = !isExamMode;
+    document.getElementById("btnExam").classList.toggle("active", isExamMode);
+    ui.card.classList.toggle("exam-active", isExamMode);
+    ui.examBar.style.display = isExamMode ? "flex" : "none";
+    ui.examActions.style.display = isExamMode ? "flex" : "none";
+    if(isExamMode) startExam(); else resetExam();
+}
+
+function startExam() {
+    resetExam();
+    timerInterval = setInterval(() => {
+        seconds++;
+        ui.timer.textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+    }, 1000);
+}
+
+function resetExam() {
+    clearInterval(timerInterval);
+    seconds = 0; correct = 0; wrong = 0; currentStreak = 0;
+    ui.timer.textContent = "00:00"; ui.scoreCorrect.textContent = "0"; ui.scoreWrong.textContent = "0"; ui.streak.textContent = "0";
+}
+
+function markResult(isCorrect) {
+    if(isCorrect) { 
+        correct++; currentStreak++; playCustomSound('success');
+    } else { 
+        wrong++; currentStreak = 0; playCustomSound('error');
+    }
+    ui.scoreCorrect.textContent = correct; ui.scoreWrong.textContent = wrong; ui.streak.textContent = currentStreak;
+    if(currentIndex === currentList.length - 1) {
+        clearInterval(timerInterval);
+        alert(`Finished!\nScore: ${correct}/${currentList.length}\nTime: ${ui.timer.textContent}`);
+        toggleExamMode();
+    } else nextCard();
+}
+
+function handleCategoryChange() {
+    const val = ui.catSelect.value;
+    if (val === "MIXED") ui.mixPanel.style.display = "block";
+    else { ui.mixPanel.style.display = "none"; changeCategory(); }
+}
+
+function applyMixSelection() {
+    const selected = Array.from(ui.mixCheckboxes.querySelectorAll('input:checked')).map(cb => cb.value);
+    if (selected.length === 0) { alert("Please select units."); return; }
+    currentList = shuffleArray([...vocab.filter(item => selected.includes(item.cat))]);
+    ui.mixPanel.style.display = "none";
+    currentIndex = 0; resetCardFace(); updateUI();
+}
+
+function changeCategory() {
+    const val = ui.catSelect.value;
+    if(val === "ALL") currentList = shuffleArray([...vocab]);
+    else {
+        const unitId = val.includes(':') ? val.split(':')[0].trim() : val;
+        currentList = shuffleArray(vocab.filter(item => item.cat === unitId));
+    }
+    currentIndex = 0; resetCardFace(); updateUI();
+}
+
+function updateUI() {
+    if(currentList.length === 0) return;
+    const item = currentList[currentIndex];
+    const isEnMode = gameMode === 'EN-ES';
+    ui.faceFront.className = 'card-face front ' + (isEnMode ? 'lang-en' : 'lang-es');
+    ui.faceBack.className = 'card-face back ' + (isEnMode ? 'lang-es' : 'lang-en');
+    ui.textFront.textContent = isEnMode ? item.en : item.es;
+    ui.textBack.textContent = isEnMode ? item.es : item.en;
+    ui.flagFront.src = isEnMode ? "english.png" : "spanish.png";
+    ui.flagBack.src = isEnMode ? "spanish.png" : "english.png";
+    ui.counter.textContent = `${currentIndex + 1} / ${currentList.length}`;
+    ui.progressBar.style.width = `${((currentIndex + 1) / currentList.length) * 100}%`;
+    ui.prevBtn.disabled = (currentIndex === 0);
+    ui.nextBtn.disabled = (currentIndex === currentList.length - 1);
+}
+
+function flipCard() {
+    isFlipped = !isFlipped;
+    ui.card.classList.toggle("is-flipped", isFlipped);
+}
+
+function shuffleArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+function resetCardFace() { isFlipped = false; ui.card.classList.remove("is-flipped"); }
+function nextCard() { if(currentIndex < currentList.length - 1) { currentIndex++; resetCardFace(); setTimeout(updateUI, 150); } }
+function prevCard() { if(currentIndex > 0) { currentIndex--; resetCardFace(); setTimeout(updateUI, 150); } }
+
+function playFaceAudio(face) {
+    window.speechSynthesis.cancel();
+    const item = currentList[currentIndex];
+    const isEnMode = gameMode === 'EN-ES';
+    let text, lang;
+    if (face === 'front') {
+        text = isEnMode ? item.en : item.es;
+        lang = isEnMode ? "en-GB" : "es-ES";
+    } else {
+        text = isEnMode ? item.es : item.en;
+        lang = isEnMode ? "es-ES" : "en-GB";
+    }
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = lang;
+    window.speechSynthesis.speak(utterance);
+}
+
+initMixCheckboxes();
+changeCategory();
+</script>
+</body>
+</html>
